@@ -6,9 +6,47 @@ import * as http from "http";
 type Qop = "auth" | "none";
 type Algorithm = "MD5" | "MD5-sess";
 
+interface ReqObj {
+  "user"?: string | undefined,
+  "headers": {
+    "accept": string,
+    "accept-encoding": string,
+    "content-type": string,
+    "user-agent": string,
+    "x-forwarded-for": string,
+    "x-forwarded-proto": string,
+    "x-request-id": string,
+    "authorization": string
+  },
+  "method": string
+}
+
+declare class ResObj {
+  headers: Object[];
+  data: {
+    message: string,
+    timestamp: number
+  };
+  statusCode: number;
+  ended: boolean;
+
+  constructor();
+  get sendableresponse(): {
+    headers: Object,
+    statusCode: number,
+    body: {
+      message: string,
+      timestamp: number
+    }
+  };
+  end(chunk?: string | null, encoding?: any, callback?: any): void;
+  setHeader(name: string, value: string | string[]): void;
+  writeHead(statusCode: number, statusMessage?: any, headers?: any): void;
+}
+
 type CheckedRequestListener = (
-    req: http.IncomingMessage & { user?: string | undefined },
-    res: http.ServerResponse,
+    req: ReqObj & { user?: string | undefined },
+    res: ResObj
 ) => void;
 type BasicChecker = (username: string, password: string, callback: (isAuthorized: boolean) => void) => void;
 type DigestChecker = (username: string, callback: (hash?: string) => void) => void;
@@ -108,13 +146,13 @@ declare abstract class Base extends EventEmitter {
     abstract processLine(userLine: string): void;
     abstract parseAuthorization(header: string): string | ClientOptions | undefined;
     abstract findUser(
-        req: http.IncomingMessage,
+        req: ReqObj,
         hashOrClientOptions: string | ClientOptions,
         callback: ResultEmitter,
     ): void;
     abstract generateHeader(result?: DigestResult): string;
-    private ask(res: http.ServerResponse, result: BasicResult | DigestResult): void;
-    private isAuthenticated(req: http.IncomingMessage, callback: ResultEmitter): void;
+    private ask(res: ResObj, result: BasicResult | DigestResult): void;
+    private isAuthenticated(req: ReqObj, callback: ResultEmitter): void;
     private loadUsers(): void;
 }
 
@@ -126,7 +164,7 @@ declare class Basic extends Base {
     processLine(userLine: string): void;
     generateHeader(): string;
     parseAuthorization(header: string): string | undefined;
-    findUser(req: http.IncomingMessage, hash: string, callback: ResultEmitter): void;
+    findUser(req: ReqObj, hash: string, callback: ResultEmitter): void;
 }
 
 declare class Digest extends Base {
@@ -141,7 +179,7 @@ declare class Digest extends Base {
     processLine(userLine: string): void;
     generateHeader(result: DigestResult): string;
     parseAuthorization(header: string): string | undefined;
-    findUser(req: http.IncomingMessage, clientOptions: ClientOptions, callback: ResultEmitter): void;
+    findUser(req: ReqObj, clientOptions: ClientOptions, callback: ResultEmitter): void;
 }
 
 declare function basic(options: BasicOptions, checker?: BasicChecker): Basic;
