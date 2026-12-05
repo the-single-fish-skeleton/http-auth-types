@@ -4,7 +4,7 @@ import { EventEmitter } from "events";
 //import * as http from "http";
 
 type Qop = "auth" | "none";
-type Algorithm = "MD5" | "MD5-sess";
+type Algorithm = "MD5" | "MD5-sess" | "SHA-256" | "SHA-256-sess" | "MD5-newcompat" | "MD5-sess-newcompat";
 
 interface ReqObj {
   "user"?: string | undefined,
@@ -22,13 +22,14 @@ interface ReqObj {
 }
 
 declare class ResObj {
-  headers: Object[];
+  headers: Array<any>[];
   data: {
     message: string,
     timestamp: number
   };
   statusCode: number;
   ended: boolean;
+  callback: Function | null;
 
   constructor();
   get sendableresponse(): {
@@ -42,6 +43,7 @@ declare class ResObj {
   end(chunk?: string | null, encoding?: any, callback?: any): void;
   setHeader(name: string, value: string | string[]): void;
   writeHead(statusCode: number, statusMessage?: any, headers?: any): void;
+  ends(): Promise<boolean>;
 }
 
 type CheckedRequestListener = (
